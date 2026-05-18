@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mt. Norquay Road — Site Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── PASTE YOUR APPS SCRIPT URL INTO THE SCRIPT SECTION BELOW ── */
+:root {
+  --bg:#0f1117;--surface:#1a1f2e;--surface2:#222840;--border:#2e3550;
+  --orange:#f59e0b;--orange2:#d97706;--orange-dim:rgba(245,158,11,0.12);
+  --steel:#4a90d9;--steel-dim:rgba(74,144,217,0.12);
+  --green:#22c55e;--green-dim:rgba(34,197,94,0.1);
+  --red:#ef4444;--red-dim:rgba(239,68,68,0.1);
+  --text:#e8eaf0;--muted:#6b7280;--label:#9ca3af;
+  --dirt2:#a07850;--rock:#64748b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* SETUP BANNER */
+#setup-banner{background:linear-gradient(90deg,#b45309,#d97706);padding:10px 20px;display:flex;align-items:center;gap:12px}
+#setup-banner.hidden{display:none}
+#setup-banner .msg{font-family:'Roboto Mono',monospace;font-size:11px;color:#fff;flex:1}
+#setup-banner a{font-family:'Roboto Mono',monospace;font-size:10px;background:rgba(0,0,0,0.3);color:#fff;padding:4px 10px;border-radius:2px;text-decoration:none}
+
+/* NAV */
+nav{background:var(--surface);border-bottom:2px solid var(--orange);display:flex;align-items:stretch;padding:0;position:sticky;top:0;z-index:100}
+.nav-brand{padding:12px 20px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center}
+.nav-brand .proj{font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;color:var(--orange);letter-spacing:.05em;text-transform:uppercase}
+.nav-brand .sub{font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.nav-tabs{display:flex;align-items:stretch;flex:1}
+.nav-tab{padding:0 16px;font-family:'Oswald',sans-serif;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);cursor:pointer;border:none;background:none;border-right:1px solid var(--border);transition:all .15s;display:flex;align-items:center;gap:7px}
+.nav-tab:hover{background:var(--orange-dim);color:var(--orange)}
+.nav-tab.active{background:var(--orange-dim);color:var(--orange);border-bottom:2px solid var(--orange);margin-bottom:-2px}
+.nav-right{margin-left:auto;padding:0 16px;display:flex;align-items:center;gap:10px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live-dot.connected{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+.live-dot.loading{background:var(--orange);animation:pulse 0.7s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.live-label{font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)}
+.live-label.connected{color:var(--green)}
+#last-updated{font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)}
+
+/* PAGE */
+.page{display:none;padding:24px;max-width:1400px;margin:0 auto}
+.page.active{display:block}
+
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid-12{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+.grid-21{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(255,255,255,.03) 0%,transparent 100%)}
+.card-title{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--orange)}
+.card-tag{font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;background:var(--bg);padding:2px 8px;border-radius:2px;border:1px solid var(--border)}
+.card-body{padding:16px}
+
+/* KPI */
+.kpi{text-align:center;padding:18px 12px}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:36px;font-weight:700;line-height:1}
+.kpi .unit{font-family:'Roboto Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px}
+.kpi .label{font-family:'Roboto Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--label);margin-top:6px}
+.kpi.orange .val{color:var(--orange)}
+.kpi.green .val{color:var(--green)}
+.kpi.steel .val{color:var(--steel)}
+
+/* PROGRESS */
+.progress-bar{height:8px;background:var(--border);border-radius:2px;overflow:hidden;margin:6px 0}
+.progress-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.progress-fill.orange{background:linear-gradient(90deg,var(--orange2),var(--orange))}
+.progress-fill.green{background:linear-gradient(90deg,#16a34a,var(--green))}
+.progress-fill.steel{background:linear-gradient(90deg,#2563eb,var(--steel))}
+
+/* SECTION HEADER */
+.sec-header{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.sec-header:first-child{margin-top:0}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-family:'Roboto Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+td{padding:8px 10px;border-bottom:1px solid rgba(46,53,80,.5);font-family:'Roboto Mono',monospace;font-size:11px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--orange-dim)}
+td.num{text-align:right}
+td.highlight{color:var(--orange);font-weight:600}
+td.good{color:var(--green)}
+tfoot td{border-top:2px solid var(--orange);border-bottom:none;color:var(--orange);font-weight:600}
+
+/* BADGE */
+.badge{font-family:'Roboto Mono',monospace;font-size:9px;text-transform:uppercase;padding:2px 6px;border-radius:2px}
+.badge.est{background:var(--steel-dim);color:var(--steel);border:1px solid var(--steel)}
+.badge.conf{background:var(--green-dim);color:var(--green);border:1px solid var(--green)}
+.badge.pend{background:var(--orange-dim);color:var(--orange);border:1px solid var(--orange)}
+
+/* ALERTS */
+.alert{background:var(--orange-dim);border-left:3px solid var(--orange);padding:12px 14px;border-radius:0 3px 3px 0;margin:8px 0}
+.alert p{font-family:'Roboto Mono',monospace;font-size:11px;color:var(--text);line-height:1.6}
+.alert .alert-title{font-family:'Oswald',sans-serif;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--orange);margin-bottom:4px}
+.info-alert{background:var(--steel-dim);border-left:3px solid var(--steel);padding:12px 14px;border-radius:0 3px 3px 0;margin:8px 0}
+.info-alert p{font-family:'Roboto Mono',monospace;font-size:11px;color:var(--text);line-height:1.6}
+.info-alert .alert-title{font-family:'Oswald',sans-serif;font-size:12px;color:var(--steel);margin-bottom:4px}
+
+/* INFO ROWS */
+.info-row{display:flex;justify-content:space-between;padding:5px 8px;background:var(--bg)}
+.info-row:nth-child(odd){background:rgba(255,255,255,.015)}
+.info-key{font-family:'Roboto Mono',monospace;font-size:10px;color:var(--muted)}
+.info-val{font-family:'Roboto Mono',monospace;font-size:10px;color:var(--text);font-weight:500}
+
+/* WB ITEM */
+.wb-item{margin:10px 0}
+.wb-label{display:flex;justify-content:space-between;margin-bottom:3px;font-size:11px}
+.wb-label .name{font-family:'Roboto Mono',monospace;color:var(--text)}
+.wb-label .pct{font-family:'Roboto Mono',monospace;color:var(--muted);font-size:10px}
+
+/* SCENARIO */
+.field-group{display:flex;flex-direction:column;gap:4px}
+.field-label{font-family:'Roboto Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+input[type=number],select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;font-family:'Roboto Mono',monospace;font-size:12px;border-radius:2px;width:100%;transition:border-color .15s}
+input[type=number]:focus,select:focus{outline:none;border-color:var(--orange)}
+.btn{background:var(--orange);color:#000;border:none;padding:10px 20px;font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;border-radius:2px;transition:background .15s;width:100%}
+.btn:hover{background:var(--orange2)}
+.result-panel{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:14px;margin-top:12px}
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.result-row:last-child{border-bottom:none}
+.result-key{font-family:'Roboto Mono',monospace;font-size:10px;color:var(--muted)}
+.result-val{font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;color:var(--orange)}
+.result-val.big{font-size:28px}
+.truck-row{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0}
+.truck-icon{font-size:20px}
+.truck-icon.pup{font-size:16px;opacity:.7}
+
+/* MINI CHART */
+.mini-chart{display:flex;align-items:flex-end;gap:3px;height:80px;padding:0 0 4px}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1}
+.bar-fill{width:100%;border-radius:2px 2px 0 0;min-height:2px;transition:height .4s}
+.bar-lbl{font-family:'Roboto Mono',monospace;font-size:8px;color:var(--muted);margin-top:3px}
+
+/* PILE */
+.pile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px}
+.pile-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center}
+.pile-label{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--orange);margin-bottom:4px}
+.pile-qty{font-family:'Roboto Mono',monospace;font-size:22px;font-weight:600;margin-bottom:2px}
+.pile-unit{font-family:'Roboto Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:12px}
+
+/* COST PAGE */
+.upload-zone{border:2px dashed var(--border);border-radius:4px;padding:40px;text-align:center;cursor:pointer;transition:border-color .2s}
+.upload-zone:hover{border-color:var(--orange)}
+.upload-zone p{font-family:'Roboto Mono',monospace;font-size:12px;color:var(--muted);margin-top:8px}
+.scenario-input{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.table-scroll{overflow-x:auto}
+
+@media(max-width:900px){
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-3,.grid-2,.grid-12,.grid-21{grid-template-columns:1fr}
+  .pile-grid{grid-template-columns:1fr 1fr}
+}
+
+/* SPINNER */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .6s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TIMELINE */
+.timeline-bar{position:relative;height:40px;background:var(--border);border-radius:3px;overflow:hidden;margin:8px 0}
+.timeline-fill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,var(--orange2),var(--orange));border-radius:3px;display:flex;align-items:center;padding:0 8px}
+.timeline-fill span{font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;color:#000;white-space:nowrap}
+.timeline-label{display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+
+<!-- ── Setup Banner (hidden once URL is configured) ── -->
+<div id="setup-banner">
+  <div class="msg">⚠ Dashboard not yet connected to live data. Open index.html and paste your Apps Script URL into the SCRIPT_URL constant. See README.md for instructions.</div>
+  <a href="README.md" target="_blank">Setup Guide</a>
+</div>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="nav-brand">
+    <div class="proj" id="nav-project">Mt. Norquay Road</div>
+    <div class="sub" id="nav-sub">Job #251102 · BNP · IFC Rev.2</div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('overview')" data-page="overview">◈ Overview</button>
+    <button class="nav-tab" onclick="showPage('production')" data-page="production">⬡ Production</button>
+    <button class="nav-tab" onclick="showPage('stockpiles')" data-page="stockpiles">▲ Stockpiles</button>
+    <button class="nav-tab" onclick="showPage('trucking')" data-page="trucking">⬟ Trucking</button>
+    <button class="nav-tab" onclick="showPage('materials')" data-page="materials">◻ Materials</button>
+    <button class="nav-tab" onclick="showPage('costs')" data-page="costs">$ Costs</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-dot" id="live-dot"></div>
+    <div class="live-label" id="live-label">Not connected</div>
+    <div id="last-updated"></div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════ PAGE: OVERVIEW -->
+<div id="page-overview" class="page active">
+  <div class="grid-4" style="margin-bottom:16px" id="kpi-row">
+    <div class="card"><div class="kpi orange"><div class="val" id="kpi-schedule">—</div><div class="unit">schedule elapsed</div><div class="label" id="kpi-days-label">Loading...</div><div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill orange" id="kpi-schedule-bar" style="width:0%"></div></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)" id="kpi-start">—</span><span style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)" id="kpi-end">—</span></div></div></div></div>
+    <div class="card"><div class="kpi green"><div class="val" id="kpi-common-pile">—</div><div class="unit">m³ common excav pile</div><div class="label" id="kpi-common-cut">Cut qty (×0.85) = — m³</div><div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill green" id="kpi-common-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px">Est. total: ~1,000 m³</div></div></div></div>
+    <div class="card"><div class="kpi steel"><div class="val" id="kpi-waste-pile">—</div><div class="unit">m³ waste pile on site</div><div class="label" id="kpi-waste-disposed">— m³ disposed to date</div><div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill steel" id="kpi-waste-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px">Est. total waste: ~950 m³</div></div></div></div>
+    <div class="card"><div class="kpi orange"><div class="val" id="kpi-gbc">—</div><div class="unit">m³ GBC delivered</div><div class="label" id="kpi-gbc-pile">Pile on site: — m³</div><div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill orange" id="kpi-gbc-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px">Est. total needed: ~700 m³</div></div></div></div>
+  </div>
+
+  <div class="grid-21">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Work Scope — Completion Status</div><div class="card-tag">IFC Rev.2 · Sep 2025</div></div>
+        <div class="card-body">
+          <div class="info-alert"><div class="alert-title">Quantities Note</div><p>Items marked <span class="badge est">EST</span> are estimated from drawings. <span class="badge conf">CONF</span> = field-surveyed. Update estimates as scope is confirmed with DR.</p></div>
+          <div style="margin-top:14px" id="scope-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Project Info</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="info-row"><span class="info-key">Project</span><span class="info-val" id="info-name">—</span></div>
+          <div class="info-row"><span class="info-key">Client</span><span class="info-val">Parks Canada Agency</span></div>
+          <div class="info-row"><span class="info-key">Location</span><span class="info-val">Banff National Park, AB</span></div>
+          <div class="info-row"><span class="info-key">Job #</span><span class="info-val" id="info-job">—</span></div>
+          <div class="info-row"><span class="info-key">Drawing Ref</span><span class="info-val">5P468-24-0208/A</span></div>
+          <div class="info-row"><span class="info-key">Designer</span><span class="info-val">McElhanney Ltd.</span></div>
+          <div class="info-row"><span class="info-key">Geotech</span><span class="info-val">Factor Geotechnical</span></div>
+          <div class="info-row"><span class="info-key">Road Length</span><span class="info-val">5.4 km (Sta 0+000–5+400)</span></div>
+          <div class="info-row"><span class="info-key">Start Date</span><span class="info-val" id="info-start">—</span></div>
+          <div class="info-row"><span class="info-key">Target Complete</span><span class="info-val" id="info-end">—</span></div>
+          <div class="info-row"><span class="info-key">Drawing Rev.</span><span class="info-val">IFC Rev.2 · Sep 11, 2025</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🤔 Open Questions</div></div>
+        <div class="card-body">
+          <div class="alert" style="margin-bottom:8px"><div class="alert-title">Budget / Contract Value</div><p>Provide contract value to activate cost tracking and budget burn rate.</p></div>
+          <div class="alert" style="margin-bottom:8px"><div class="alert-title">Waste Disposal Site</div><p>Distance to dump site (km) needed for trucking cycle time calculations.</p></div>
+          <div class="alert"><div class="alert-title">MSE Walls — Lower Section</div><p>Walls at Sta 2+871–3+068 from drawings not in field survey yet. Still in scope?</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ PAGE: PRODUCTION -->
+<div id="page-production" class="page">
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="card"><div class="kpi green"><div class="val" id="prod-common-total">—</div><div class="unit">m³ Total Common Excav</div><div class="label" id="prod-common-placed">— m³ placed</div></div></div>
+    <div class="card"><div class="kpi steel"><div class="val" id="prod-waste-total">—</div><div class="unit">m³ Total Waste Excav'd</div><div class="label" id="prod-waste-disposed">— m³ disposed</div></div></div>
+    <div class="card"><div class="kpi orange"><div class="val" id="prod-mill">0</div><div class="unit">m² Mill &amp; Fill</div><div class="label">Not started</div></div></div>
+    <div class="card"><div class="kpi"><div class="val" id="prod-basket" style="color:var(--muted)">0</div><div class="unit">m Wire Basket</div><div class="label">Not started</div></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Common Excavation (Loose)</div><div class="card-tag" id="common-rate-tag">Tandem = 8.57 m³</div></div>
+      <div class="card-body">
+        <div class="table-scroll"><table>
+          <thead><tr><th>Date</th><th>Tandems</th><th>Pups</th><th class="num">Daily m³</th><th class="num">Placed m³</th><th class="num">Pile m³</th><th class="num">Cut (×0.85)</th></tr></thead>
+          <tbody id="common-tbody"></tbody>
+          <tfoot id="common-tfoot"><tr><td colspan="7">Loading...</td></tr></tfoot>
+        </table></div>
+        <div style="margin-top:14px">
+          <div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Daily m³</div>
+          <div class="mini-chart" id="common-chart"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Waste Excavation</div><div class="card-tag">Cut Factor 0.85</div></div>
+      <div class="card-body">
+        <div class="table-scroll"><table>
+          <thead><tr><th>Date</th><th>In T</th><th>In Pups</th><th class="num">In m³</th><th>Out T</th><th>Out Pups</th><th class="num">Out m³</th><th class="num">Pile m³</th></tr></thead>
+          <tbody id="waste-tbody"></tbody>
+          <tfoot id="waste-tfoot"><tr><td colspan="8">Loading...</td></tr></tfoot>
+        </table></div>
+        <div style="margin-top:14px">
+          <div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Pile m³</div>
+          <div class="mini-chart" id="waste-chart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">All Quantities — To-Date Summary</div><div class="card-tag" id="qty-days-tag">—</div></div>
+    <div class="card-body">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Item</th><th>Unit</th><th class="num">Latest Daily</th><th class="num">To Date</th><th class="num">Est. Total</th><th class="num">% Complete</th><th>Status</th></tr></thead>
+        <tbody id="all-qty-tbody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ PAGE: STOCKPILES -->
+<div id="page-stockpiles" class="page">
+  <div class="sec-header">On-Site Material Stockpiles — Visual Inventory</div>
+  <div class="pile-grid">
+
+    <div class="pile-card">
+      <div class="pile-label">Common Excavation</div>
+      <div class="pile-qty" id="sp-common-qty" style="color:var(--dirt2)">—</div>
+      <div class="pile-unit">m³ loose</div>
+      <svg viewBox="0 0 200 120" style="width:100%;max-width:200px;margin:0 auto;display:block">
+        <defs><radialGradient id="dg1" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#c4935a"/><stop offset="100%" stop-color="#7a5530"/></radialGradient></defs>
+        <ellipse cx="100" cy="112" rx="75" ry="8" fill="rgba(0,0,0,0.3)"/>
+        <path id="sp-common-pile" d="M30,108 Q50,60 100,42 Q150,60 170,108 Z" fill="#7a5530"/>
+        <path d="M60,85 Q80,50 100,42 Q120,50 140,85 Q120,78 100,75 Q80,78 60,85 Z" fill="url(#dg1)"/>
+        <ellipse cx="68" cy="90" rx="5" ry="3" fill="#9e7e55" opacity="0.8"/>
+        <ellipse cx="140" cy="92" rx="4" ry="2.5" fill="#8a6a43" opacity="0.7"/>
+        <text id="sp-common-label" x="100" y="108" text-anchor="middle" font-family="'Oswald',sans-serif" font-size="11" font-weight="700" fill="#f59e0b">— m³</text>
+      </svg>
+      <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill orange" id="sp-common-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px" id="sp-common-sub">Loading...</div></div>
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">TRUCKS IN</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--green)" id="sp-common-trucks">—</div></div>
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">PLACED</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--orange)" id="sp-common-placed">—</div></div>
+      </div>
+    </div>
+
+    <div class="pile-card">
+      <div class="pile-label">Waste Excavation</div>
+      <div class="pile-qty" id="sp-waste-qty" style="color:var(--rock)">—</div>
+      <div class="pile-unit">m³ on site</div>
+      <svg viewBox="0 0 200 120" style="width:100%;max-width:200px;margin:0 auto;display:block">
+        <defs><radialGradient id="dg2" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient></defs>
+        <ellipse cx="100" cy="112" rx="60" ry="7" fill="rgba(0,0,0,0.3)"/>
+        <path id="sp-waste-pile" d="M45,108 Q65,72 100,58 Q135,72 155,108 Z" fill="#475569"/>
+        <path d="M70,90 Q82,60 100,58 Q118,60 130,90 Q115,84 100,82 Q85,84 70,90 Z" fill="url(#dg2)"/>
+        <polygon points="72,88 80,82 88,88 82,94" fill="#64748b"/>
+        <polygon points="110,84 120,78 126,86 116,91" fill="#708090"/>
+        <text id="sp-waste-label" x="100" y="108" text-anchor="middle" font-family="'Oswald',sans-serif" font-size="11" font-weight="700" fill="#94a3b8">— m³</text>
+      </svg>
+      <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill steel" id="sp-waste-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px" id="sp-waste-sub">Loading...</div></div>
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">TRUCKS OUT</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--steel)" id="sp-waste-trucks">—</div></div>
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">DISPOSED</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--orange)" id="sp-waste-disposed">—</div></div>
+      </div>
+    </div>
+
+    <div class="pile-card">
+      <div class="pile-label">GBC (19mm Crushed)</div>
+      <div class="pile-qty" id="sp-gbc-qty" style="color:var(--orange)">—</div>
+      <div class="pile-unit">m³ on-site pile</div>
+      <svg viewBox="0 0 200 120" style="width:100%;max-width:200px;margin:0 auto;display:block">
+        <defs><radialGradient id="dg3" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#d4a84b"/><stop offset="100%" stop-color="#8b6a20"/></radialGradient></defs>
+        <ellipse cx="100" cy="112" rx="70" ry="7" fill="rgba(0,0,0,0.3)"/>
+        <path id="sp-gbc-pile" d="M35,108 Q55,65 100,50 Q145,65 165,108 Z" fill="#7a5c1a"/>
+        <path d="M62,88 Q78,55 100,50 Q122,55 138,88 Q120,82 100,80 Q80,82 62,88 Z" fill="url(#dg3)"/>
+        <circle cx="80" cy="78" r="2.5" fill="#c4962a"/>
+        <circle cx="108" cy="72" r="2.5" fill="#be9025"/>
+        <circle cx="122" cy="80" r="2" fill="#ca9830"/>
+        <circle cx="100" cy="60" r="2" fill="#e0b848"/>
+        <text id="sp-gbc-label" x="100" y="108" text-anchor="middle" font-family="'Oswald',sans-serif" font-size="11" font-weight="700" fill="#f59e0b">— m³</text>
+      </svg>
+      <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill orange" id="sp-gbc-bar" style="width:0%"></div></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:3px" id="sp-gbc-sub">Loading...</div></div>
+      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">LOADS IN</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--orange)" id="sp-gbc-loads">—</div></div>
+        <div style="background:var(--bg);padding:6px;border-radius:2px;text-align:center"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">STILL NEED</div><div style="font-family:'Oswald',sans-serif;font-size:16px;color:var(--steel)" id="sp-gbc-need">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Projected Stockpile Peaks</div><div class="card-tag">From Takeoff</div></div>
+    <div class="card-body">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Material</th><th>Source</th><th class="num">Est. Total (m³)</th><th class="num">Current Pile (m³)</th><th class="num">Loads Needed</th><th>Status</th></tr></thead>
+        <tbody id="pile-summary-tbody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ PAGE: TRUCKING -->
+<div id="page-trucking" class="page">
+  <div class="grid-2" style="gap:16px;margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚛 Haul-Out Calculator</div><div class="card-tag">Waste Disposal</div></div>
+      <div class="card-body">
+        <div class="scenario-input">
+          <div class="field-group"><div class="field-label">Total Volume to Haul (m³)</div><input type="number" id="hVol" value="950"></div>
+          <div class="field-group"><div class="field-label">Already Disposed (m³)</div><input type="number" id="hDone" value="86.6"></div>
+          <div class="field-group"><div class="field-label">Tandem Capacity (m³)</div><input type="number" id="hTanM3" value="8.57"></div>
+          <div class="field-group"><div class="field-label">Pup Capacity (m³)</div><input type="number" id="hPupM3" value="6.6"></div>
+          <div class="field-group"><div class="field-label">Trucks / Day (tandems)</div><input type="number" id="hTrucks" value="5"></div>
+          <div class="field-group"><div class="field-label">Pups / Day</div><input type="number" id="hPups" value="2"></div>
+        </div>
+        <button class="btn" onclick="calcHaul()">Calculate</button>
+        <div class="result-panel">
+          <div class="result-row"><span class="result-key">Remaining Volume</span><span class="result-val" id="h-remain">—</span></div>
+          <div class="result-row"><span class="result-key">Total Loads Required</span><span class="result-val big" id="h-loads">—</span></div>
+          <div class="result-row"><span class="result-key">m³ / Day (current fleet)</span><span class="result-val" id="h-perday">—</span></div>
+          <div class="result-row"><span class="result-key">Working Days to Clear</span><span class="result-val" id="h-days">—</span></div>
+        </div>
+        <div style="margin-top:12px"><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Fleet Visualisation</div><div class="truck-row" id="truck-visual"></div><div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted)">🚛 Tandem · 🚚 Pup</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📦 Material Delivery Calculator</div><div class="card-tag">Supply Scheduling</div></div>
+      <div class="card-body">
+        <div class="scenario-input">
+          <div class="field-group"><div class="field-label">Material</div><select id="matSel" onchange="matSelChange()"><option value="700">GBC 19mm — Need 700 m³</option><option value="120">Class 1M Riprap — Need 120 m³</option><option value="35">Drain Rock 40mm — Need 35 m³</option><option value="56">Topsoil — Need 56 m³</option><option value="custom">Custom →</option></select></div>
+          <div class="field-group"><div class="field-label">Custom Volume (m³)</div><input type="number" id="matVol" value="700"></div>
+          <div class="field-group"><div class="field-label">Already On Site (m³)</div><input type="number" id="matOnSite" value="93.2"></div>
+          <div class="field-group"><div class="field-label">Loads per Day</div><input type="number" id="matLoads" value="5"></div>
+        </div>
+        <button class="btn" onclick="calcDelivery()">Calculate</button>
+        <div class="result-panel">
+          <div class="result-row"><span class="result-key">Still Required (m³)</span><span class="result-val" id="d-remain">—</span></div>
+          <div class="result-row"><span class="result-key">Total Loads to Order</span><span class="result-val big" id="d-loads">—</span></div>
+          <div class="result-row"><span class="result-key">Approx. Tonnes</span><span class="result-val" id="d-tonnes">—</span></div>
+          <div class="result-row"><span class="result-key">Days to Receive All</span><span class="result-val" id="d-days">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Trucking Log — To Date</div><div class="card-tag">13t/8.6m³ tandem · 10t/6.6m³ pup</div></div>
+    <div class="card-body">
+      <div class="sec-header">19mm GBC</div>
+      <div class="table-scroll"><table><thead><tr><th>Date</th><th>Tandems</th><th>Pups</th><th class="num">Daily t</th><th class="num">Daily m³</th><th class="num">Pile t</th><th class="num">Pile m³</th></tr></thead><tbody id="truck-gbc-tbody"></tbody><tfoot id="truck-gbc-tfoot"></tfoot></table></div>
+      <div class="sec-header" style="margin-top:16px">Drain Rock</div>
+      <div class="table-scroll"><table><thead><tr><th>Date</th><th>Tandems</th><th>Pups</th><th class="num">Daily t</th><th class="num">Daily m³</th><th class="num">Pile t</th><th class="num">Pile m³</th></tr></thead><tbody id="truck-drain-tbody"></tbody><tfoot id="truck-drain-tfoot"></tfoot></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ PAGE: MATERIALS -->
+<div id="page-materials" class="page">
+  <div class="sec-header">MSE Wall — Confirmed Takeoff (Surveyed May 11, 2026)</div>
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="card"><div class="kpi orange"><div class="val">138.75</div><div class="unit">m total wall length</div><div class="label">5 segments</div></div></div>
+    <div class="card"><div class="kpi steel"><div class="val">82.9</div><div class="unit">m at 1.4m height</div><div class="label">3 lifts</div></div></div>
+    <div class="card"><div class="kpi"><div class="val" style="color:var(--green)">55.8</div><div class="unit">m at 1.0m height</div><div class="label">2 lifts</div></div></div>
+    <div class="card"><div class="kpi"><div class="val" style="color:var(--muted)">172</div><div class="unit">m² face area</div><div class="label">approx.</div></div></div>
+  </div>
+  <div class="grid-21" style="gap:16px;margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Wall Segments</div><div class="card-tag">C-201 / C-202</div></div>
+      <div class="card-body">
+        <div class="table-scroll"><table>
+          <thead><tr><th>Wall ID</th><th>Station</th><th class="num">Length (m)</th><th class="num">Ht (m)</th><th class="num">Face Area (m²)</th><th>Dwg</th></tr></thead>
+          <tbody>
+            <tr><td class="highlight">Wall 4-A</td><td>3+268.3→3+297.4</td><td class="num">29.10</td><td class="num">1.4</td><td class="num">40.7</td><td>C-201</td></tr>
+            <tr><td class="highlight">Wall 4-B</td><td>3+297.4→3+319.0</td><td class="num">21.60</td><td class="num">1.0</td><td class="num">21.6</td><td>C-201</td></tr>
+            <tr><td class="highlight">Wall 5-A</td><td>3+514.97→3+535.79</td><td class="num">20.82</td><td class="num">1.4</td><td class="num">29.1</td><td>C-202</td></tr>
+            <tr><td class="highlight">Wall 5-B</td><td>3+535.79→3+570.0</td><td class="num">34.21</td><td class="num">1.0</td><td class="num">34.2</td><td>C-202</td></tr>
+            <tr><td class="highlight">Wall 6</td><td>3+608.05→3+641.07</td><td class="num">33.02</td><td class="num">1.4</td><td class="num">46.2</td><td>C-202</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">5 Walls</td><td class="num">138.75</td><td class="num">—</td><td class="num">171.8</td><td>—</td></tr></tfoot>
+        </table></div>
+        <div class="alert" style="margin-top:14px"><div class="alert-title">❓ Walls at Sta 2+871–3+068</div><p>Plan sheet C-201 shows additional wall runs not yet in the field survey. Confirm scope with DR — adds ~200m if in scope.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">MSE Material Calc</div></div>
+      <div class="card-body">
+        <div class="field-group" style="margin-bottom:10px"><div class="field-label">Basket Length (m effective)</div><input type="number" id="bLen" value="2.946" step="0.001" oninput="calcMSE()"></div>
+        <div class="field-group" style="margin-bottom:10px"><div class="field-label">Waste Factor (%)</div><input type="number" id="bWaste" value="10" oninput="calcMSE()"></div>
+        <hr>
+        <div class="result-panel">
+          <div class="result-row"><span class="result-key">Wire Baskets</span><span class="result-val" id="mse-baskets">—</span></div>
+          <div class="result-row"><span class="result-key">Miragrid 5XT (m²)</span><span class="result-val" id="mse-grid">—</span></div>
+          <div class="result-row"><span class="result-key">Miramesh GR (m²)</span><span class="result-val" id="mse-mesh">—</span></div>
+          <div class="result-row"><span class="result-key">Backfill (m³)</span><span class="result-val" id="mse-fill">—</span></div>
+          <div class="result-row"><span class="result-key">Heel Drain Rock (m³)</span><span class="result-val" id="mse-drain">—</span></div>
+          <div class="result-row"><span class="result-key">Drain Pipe (m)</span><span class="result-val" id="mse-pipe">—</span></div>
+        </div>
+        <button class="btn" style="margin-top:12px" onclick="calcMSE()">Recalculate</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Full Material Supply Schedule</div><div class="card-tag">All Work Items</div></div>
+    <div class="card-body">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Material</th><th>Spec / Grade</th><th class="num">Qty</th><th>Unit</th><th class="num">Est. Loads</th><th>Source</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>GBC (granular base course)</td><td>DES 2 CL20mm · 300mm depth</td><td class="num">700</td><td>m³</td><td class="num">~82</td><td>Haul in</td><td><span class="badge conf">Active</span></td></tr>
+          <tr><td>ACP — Bottom lift</td><td>Type M1 12.5mm PG 52-34 · 100mm</td><td class="num">~260</td><td>t</td><td class="num">~21</td><td>Plant</td><td><span class="badge est">Order when ready</span></td></tr>
+          <tr><td>ACP — Mill &amp; Fill top</td><td>Type M1 12.5mm PG 52-34 · 50mm</td><td class="num">~350</td><td>t</td><td class="num">~28</td><td>Plant</td><td><span class="badge est">Order when ready</span></td></tr>
+          <tr><td>Wire Baskets (WWF 4"×4" Galv.)</td><td>W4.0×W4.0 · 3048mm length</td><td class="num" id="mat-baskets">~208</td><td>units</td><td class="num">—</td><td>Supplier</td><td><span class="badge pend">Confirm on order</span></td></tr>
+          <tr><td>Miragrid 5XT Geogrid</td><td>2400mm min embedment</td><td class="num" id="mat-grid">~1,183</td><td>m²</td><td class="num">—</td><td>Specialty</td><td><span class="badge pend">Confirm on order</span></td></tr>
+          <tr><td>Miramesh GR</td><td>Full face coverage</td><td class="num" id="mat-mesh">~180</td><td>m²</td><td class="num">—</td><td>Specialty</td><td><span class="badge pend">Confirm on order</span></td></tr>
+          <tr><td>Class 1M Riprap (TEC)</td><td>350mm min · nominal 100mm rock</td><td class="num">~120</td><td>m³</td><td class="num">~14</td><td>Haul in</td><td><span class="badge est">Not ordered</span></td></tr>
+          <tr><td>Drain Rock (40mm wrapped)</td><td>40mm · Type 1 geotextile</td><td class="num">~35</td><td>m³</td><td class="num">~5</td><td>Haul in</td><td><span class="badge conf">15 m³ on site</span></td></tr>
+          <tr><td>150mm Perf. HDPE Drain Pipe</td><td>With filter sock</td><td class="num">~270</td><td>m</td><td class="num">—</td><td>Supply</td><td><span class="badge pend">Confirm</span></td></tr>
+          <tr><td>300mm CSP Culvert</td><td>68×13mm corr · 2.0mm WT</td><td class="num">~48</td><td>m</td><td class="num">—</td><td>Supply</td><td><span class="badge pend">Confirm</span></td></tr>
+          <tr><td>Precast Catch Basin</td><td>450mm×925mm · TR27 grate</td><td class="num">4</td><td>units</td><td class="num">—</td><td>Supply</td><td><span class="badge pend">Confirm</span></td></tr>
+          <tr><td>Strong Post W-Beam Guardrail</td><td>Strong post · full run</td><td class="num">~800</td><td>m</td><td class="num">—</td><td>Supply</td><td><span class="badge pend">Confirm</span></td></tr>
+          <tr><td>Guardrail Impact Attenuators</td><td>Terminal system</td><td class="num">~10</td><td>units</td><td class="num">—</td><td>Supply</td><td><span class="badge pend">Confirm</span></td></tr>
+          <tr><td>Type 1 Non-Woven Geotextile</td><td>Various applications</td><td class="num">~2,500</td><td>m²</td><td class="num">—</td><td>Supply</td><td><span class="badge est">Est.</span></td></tr>
+          <tr><td>TEC Erosion Control Blanket C</td><td>Temporary ECB</td><td class="num">~1,200</td><td>m²</td><td class="num">—</td><td>Supply</td><td><span class="badge est">Est.</span></td></tr>
+          <tr><td>TEC Fibre Rolls (230mm dia.)</td><td>3 rows · ~1m stakes</td><td class="num">~500</td><td>m</td><td class="num">—</td><td>Supply</td><td><span class="badge est">Est.</span></td></tr>
+          <tr><td>Topsoil</td><td>Clean native</td><td class="num">~56</td><td>m³</td><td class="num">~7</td><td>Haul in</td><td><span class="badge est">Later</span></td></tr>
+          <tr><td>Seed Mix (native)</td><td>Parks Canada spec</td><td class="num">~2,800</td><td>m²</td><td class="num">—</td><td>Supply</td><td><span class="badge est">Later</span></td></tr>
+          <tr><td>10M Rebar (~1m long)</td><td>Pipe anchor · 1.5m O/C</td><td class="num">~180</td><td>pcs</td><td class="num">—</td><td>Supply</td><td><span class="badge est">Est.</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════ PAGE: COSTS -->
+<div id="page-costs" class="page">
+  <div class="grid-2" style="gap:16px;margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📸 Daily Timesheet Upload</div></div>
+      <div class="card-body">
+        <div class="upload-zone">
+          <div style="font-size:48px">📷</div>
+          <p>Send a photo of your daily timesheet in the chat above.</p>
+          <p style="margin-top:6px">I'll read hours, equipment, and costs — then tell you exactly which cells to fill in your Google Sheet.</p>
+          <p style="margin-top:12px;color:var(--orange);font-weight:600">Upload in the chat ↑</p>
+        </div>
+        <div class="info-alert" style="margin-top:14px"><div class="alert-title">How This Works</div><p>1. Snap photo of timesheet → upload in chat.<br>2. I extract names, hours, equipment, material costs.<br>3. You enter into Google Sheet → dashboard auto-updates.<br>4. Budget burn rate, daily cost charts appear here.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Labour &amp; Equipment Rates</div><div class="card-tag">Setup Once</div></div>
+      <div class="card-body">
+        <div class="alert"><div class="alert-title">Setup Required</div><p>Tell me your hourly rates once and I'll remember them for all future timesheet readings.</p></div>
+        <div class="sec-header" style="margin-top:14px">Labour ($/hr)</div>
+        <div class="scenario-input">
+          <div class="field-group"><div class="field-label">Superintendent</div><input type="number" id="rate-super" placeholder="e.g. 95"></div>
+          <div class="field-group"><div class="field-label">Foreman</div><input type="number" id="rate-fore" placeholder="e.g. 80"></div>
+          <div class="field-group"><div class="field-label">Operator</div><input type="number" id="rate-op" placeholder="e.g. 70"></div>
+          <div class="field-group"><div class="field-label">Labourer</div><input type="number" id="rate-lab" placeholder="e.g. 55"></div>
+          <div class="field-group"><div class="field-label">Truck Driver</div><input type="number" id="rate-drv" placeholder="e.g. 60"></div>
+          <div class="field-group"><div class="field-label">OT Multiplier</div><input type="number" id="rate-ot" placeholder="1.5"></div>
+        </div>
+        <div class="sec-header">Equipment ($/hr)</div>
+        <div class="scenario-input">
+          <div class="field-group"><div class="field-label">Excavator (large)</div><input type="number" placeholder="e.g. 250"></div>
+          <div class="field-group"><div class="field-label">Excavator (small)</div><input type="number" placeholder="e.g. 180"></div>
+          <div class="field-group"><div class="field-label">Grader</div><input type="number" placeholder="e.g. 200"></div>
+          <div class="field-group"><div class="field-label">Compactor</div><input type="number" placeholder="e.g. 120"></div>
+          <div class="field-group"><div class="field-label">Paver</div><input type="number" placeholder="e.g. 350"></div>
+          <div class="field-group"><div class="field-label">Water Truck</div><input type="number" placeholder="e.g. 95"></div>
+        </div>
+        <button class="btn">Save Rates (tell me in chat to store them)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Daily Cost Log</div><div class="card-tag">Awaiting Setup</div></div>
+    <div class="card-body">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Date</th><th class="num">Labour Hrs</th><th class="num">Labour $</th><th class="num">Equipment Hrs</th><th class="num">Equipment $</th><th class="num">Materials $</th><th class="num">Trucking $</th><th class="num">Daily Total $</th><th class="num">Cumulative $</th></tr></thead>
+        <tbody id="cost-tbody">
+          <tr><td colspan="9" style="text-align:center;color:var(--muted);font-family:'Roboto Mono',monospace;font-size:10px;padding:20px">Add rates above and send timesheet photos to begin cost tracking</td></tr>
+        </tbody>
+        <tfoot><tr><td>Totals</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr></tfoot>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  ▶  PASTE YOUR APPS SCRIPT URL HERE  ◀
+// ════════════════════════════════════════════════════════════════
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby2NVEHcpqz40oqU3jtmQlhPVNG9RCr5v39bDNt6mCUY-COoYZJ7MDV_e4NFzsApC2t/exec';
+// ════════════════════════════════════════════════════════════════
+
+// ── Static fallback data (shown if SCRIPT_URL not set or fetch fails) ──
+const FALLBACK = {
+  project: { name:'Mt. Norquay Road Improvements', jobNo:'251102', startDate:'2026-05-07', endDate:'2026-06-24' },
+  quantities: [],
+  trucking: {
+    gbc19mm: [
+      { date:'2026-05-07', tandems:1, pups:1, totalTonne:23, totalM3:15.2, pileTonne:23, pileM3:15.2 },
+      { date:'2026-05-08', tandems:2, pups:2, totalTonne:46, totalM3:30.4, pileTonne:69, pileM3:45.6 },
+      { date:'2026-05-09', tandems:2, pups:1, totalTonne:36, totalM3:23.8, pileTonne:105, pileM3:69.4 },
+      { date:'2026-05-10', tandems:2, pups:1, totalTonne:36, totalM3:23.8, pileTonne:141, pileM3:93.2 },
+    ],
+    drainRock: [
+      { date:'2026-05-07', tandems:1, pups:1, totalTonne:23, totalM3:15.2, pileTonne:23, pileM3:15.2 },
+    ],
+    other: []
+  },
+  piles: {
+    commonExcav: [
+      { date:'2026-05-08', tandems:15, pups:0, dailyM3:128.6, placedM3:0, pileM3:128.6, placedToDate:0, cutQty:109.3 },
+      { date:'2026-05-09', tandems:20, pups:0, dailyM3:171.5, placedM3:0, pileM3:300.1, placedToDate:0, cutQty:255.1 },
+      { date:'2026-05-10', tandems:7,  pups:0, dailyM3:60.2,  placedM3:3, pileM3:357.3, placedToDate:3, cutQty:303.7 },
+    ],
+    wasteExcav: [
+      { date:'2026-05-08', tandems:5, pups:0, dailyM3:42.9, trucksOut:2, pupsOut:2, dailyDisposed:30.4, pileM3:12.5, disposedToDate:30.4, cutQty:25.8 },
+      { date:'2026-05-09', tandems:6, pups:0, dailyM3:51.4, trucksOut:2, pupsOut:1, dailyDisposed:23.8, pileM3:40.1, disposedToDate:54.2, cutQty:46.1 },
+      { date:'2026-05-10', tandems:8, pups:0, dailyM3:68.6, trucksOut:3, pupsOut:1, dailyDisposed:32.4, pileM3:76.3, disposedToDate:86.6, cutQty:73.6 },
+    ]
+  },
+  lastUpdated: null
+};
+
+let DATA = FALLBACK;
+
+// ── Navigation ──────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector(`[data-page="${name}"]`).classList.add('active');
+}
+
+// ── Live data fetch ─────────────────────────────────────────────
+const isConfigured = SCRIPT_URL && SCRIPT_URL !== 'https://script.google.com/macros/s/AKfycby2NVEHcpqz40oqU3jtmQlhPVNG9RCr5v39bDNt6mCUY-COoYZJ7MDV_e4NFzsApC2t/exec';
+
+if (!isConfigured) {
+  document.getElementById('setup-banner').classList.remove('hidden');
+  document.getElementById('live-label').textContent = 'Demo data';
+  renderAll(FALLBACK);
+} else {
+  document.getElementById('setup-banner').classList.add('hidden');
+  loadLiveData();
+}
+
+async function loadLiveData() {
+  const dot = document.getElementById('live-dot');
+  const lbl = document.getElementById('live-label');
+  dot.className = 'live-dot loading';
+  lbl.textContent = 'Fetching...';
+
+  try {
+    const res  = await fetch(SCRIPT_URL);
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    DATA = json;
+    dot.className = 'live-dot connected';
+    lbl.className  = 'live-label connected';
+    lbl.textContent = '● Live';
+    const ago = json.lastUpdated ? timeAgo(new Date(json.lastUpdated)) : '';
+    document.getElementById('last-updated').textContent = 'Updated ' + ago;
+    renderAll(DATA);
+  } catch (e) {
+    dot.className  = 'live-dot';
+    lbl.textContent = '⚠ Fallback data';
+    console.warn('Live fetch failed:', e);
+    renderAll(FALLBACK);
+  }
+
+  // Auto-refresh every 5 minutes
+  setTimeout(loadLiveData, 300000);
+}
+
+function timeAgo(d) {
+  const diff = Math.floor((Date.now() - d) / 60000);
+  if (diff < 1) return 'just now';
+  if (diff < 60) return diff + ' min ago';
+  return Math.floor(diff/60) + 'h ago';
+}
+
+// ── Helpers ─────────────────────────────────────────────────────
+function f1(v)  { return v != null ? v.toFixed(1) : "—"; }
+function f0(v)  { return v != null ? Math.round(v).toLocaleString() : "—"; }
+function pct(v, total) { return total > 0 ? Math.min(100, (v/total*100)).toFixed(1) + "%" : "—"; }
+function fmt(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+}
+function last(arr) { return arr && arr.length ? arr[arr.length-1] : null; }
+function sum(arr, key) { return arr.reduce(function(s,r){ return s + (r[key] || 0); }, 0); }
+
+function workingDaysBetween(start, end) {
+  let count = 0, d = new Date(start);
+  const e = new Date(end);
+  while (d <= e) { const day = d.getDay(); if (day !== 0 && day !== 6) count++; d.setDate(d.getDate()+1); }
+  return count;
+}
+function workingDaysSince(start) {
+  return workingDaysBetween(start, new Date().toISOString().split('T')[0]);
+}
+
+// ── Master render ────────────────────────────────────────────────
+function renderAll(d) {
+  renderProject(d.project);
+  renderKPIs(d);
+  renderProduction(d);
+  renderStockpiles(d);
+  renderTrucking(d);
+  calcMSE();
+  calcHaul();
+  calcDelivery();
+}
+
+// ── Project info ─────────────────────────────────────────────────
+function renderProject(p) {
+  document.getElementById('info-name').textContent = p.name;
+  document.getElementById('info-job').textContent  = p.jobNo;
+  document.getElementById('info-start').textContent = fmt(p.startDate);
+  document.getElementById('info-end').textContent   = fmt(p.endDate);
+  document.getElementById('nav-project').textContent = p.name.replace('Improvements','').trim();
+  document.getElementById('nav-sub').textContent = 'Job #' + p.jobNo + ' · BNP · IFC Rev.2';
+  document.getElementById('kpi-start').textContent = fmt(p.startDate);
+  document.getElementById('kpi-end').textContent   = fmt(p.endDate);
+}
+
+// ── KPIs ─────────────────────────────────────────────────────────
+function renderKPIs(d) {
+  const { project, piles, trucking } = d;
+
+  // Schedule
+  const total = project.startDate && project.endDate
+    ? workingDaysBetween(project.startDate, project.endDate) : 35;
+  const elapsed = project.startDate
+    ? workingDaysSince(project.startDate) : 4;
+  const pctSched = Math.min(100, elapsed / total * 100);
+  document.getElementById('kpi-schedule').textContent      = pctSched.toFixed(1) + '%';
+  document.getElementById('kpi-days-label').textContent    = 'Day ' + elapsed + ' / ' + total + ' working days';
+  document.getElementById('kpi-schedule-bar').style.width  = pctSched + '%';
+
+  // Common excav pile
+  const lastC = last(piles.commonExcav);
+  const cPile = lastC ? lastC.pileM3 : 0;
+  const cCut  = cPile * 0.85;
+  const cPlaced = lastC ? (lastC.placedToDate || 0) : 0;
+  document.getElementById('kpi-common-pile').textContent    = f1(cPile);
+  document.getElementById('kpi-common-cut').textContent     = 'Cut qty (×0.85) = ' + f1(cCut) + ' m³';
+  document.getElementById('kpi-common-bar').style.width     = Math.min(100, cPile/10) + '%';
+
+  // Waste pile
+  const lastW = last(piles.wasteExcav);
+  const wPile = lastW ? lastW.pileM3 : 0;
+  const wDisp = lastW ? (lastW.disposedToDate || 0) : 0;
+  document.getElementById('kpi-waste-pile').textContent     = f1(wPile);
+  document.getElementById('kpi-waste-disposed').textContent = f1(wDisp) + ' m³ disposed to date';
+  document.getElementById('kpi-waste-bar').style.width      = Math.min(100, wPile/9.5) + '%';
+
+  // GBC
+  const lastG = last(trucking.gbc19mm);
+  const gDelivered = lastG ? (lastG.pileTonne || 0) : 0;
+  const gPile = lastG ? (lastG.pileM3 || 0) : 0;
+  document.getElementById('kpi-gbc').textContent       = f1(gDelivered / 1.55); // tonnes→m3
+  document.getElementById('kpi-gbc-pile').textContent  = 'Pile on site: ' + f1(gPile) + ' m³';
+  document.getElementById('kpi-gbc-bar').style.width   = Math.min(100, gPile / 7) + '%';
+
+  // Scope list
+  renderScopeList(d);
+}
+
+function renderScopeList(d) {
+  const lastW = last(d.piles.wasteExcav);
+  const wPct = lastW ? (lastW.disposedToDate || 0) / 950 * 100 : 0;
+  const lastC = last(d.piles.commonExcav);
+  const cPct = lastC ? (lastC.placedToDate || 0) / 1000 * 100 : 0;
+
+  const items = [
+    { name:'Welded Wire Basket MSE Wall', pct:0, badge:'conf', note:'138.75m · 5 segments · Not started' },
+    { name:'50mm Mill & Fill',            pct:0, badge:'est',  note:'~3,200 m² across Sta 0+000–5+400' },
+    { name:'Full Depth Repair (FDAR)',    pct:0, badge:'est',  note:'~180 m² · Sta 1+270–1+716 + patching' },
+    { name:'Guardrail — Replacement',     pct:0, badge:'est',  note:'~520m weak→strong post' },
+    { name:'Guardrail — Remove/Reinstall',pct:0, badge:'est',  note:'~280m strong post' },
+    { name:'New CSP Culverts (300mm)',    pct:0, badge:'conf', note:'4 units · ~48m total' },
+    { name:'Culvert Cleanouts',           pct:0, badge:'conf', note:'5 units: 200/300/400/450mm CSP' },
+    { name:'Riprap Spillways',            pct:0, badge:'est',  note:'~17 locations' },
+    { name:'Flexible Pipe Spillways',     pct:0, badge:'est',  note:'~8 units · 200mm corr.' },
+    { name:'Ditch Drain Pipe (150mm)',    pct:0, badge:'conf', note:'~270m · 2 runs' },
+    { name:'ACP Integral Curb',           pct:0, badge:'est',  note:'~850m' },
+    { name:'Erosion Control',             pct:0, badge:'est',  note:'~1,200 m² fibre rolls + blanket' },
+    { name:'Topsoil & Seed',              pct:0, badge:'est',  note:'~2,800 m²' },
+  ];
+
+  document.getElementById('scope-list').innerHTML = items.map(item => `
+    <div class="wb-item">
+      <div class="wb-label">
+        <span class="name">${item.name}</span>
+        <span class="pct"><span class="badge ${item.badge}">${item.badge.toUpperCase()}</span></span>
+      </div>
+      <div class="progress-bar" style="height:6px"><div class="progress-fill orange" style="width:${item.pct}%"></div></div>
+      <div style="font-family:'Roboto Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px">${item.note}</div>
+    </div>`).join('');
+}
+
+// ── Production page ───────────────────────────────────────────────
+function renderProduction(d) {
+  const ce = d.piles.commonExcav;
+  const we = d.piles.wasteExcav;
+  const lastC = last(ce), lastW = last(we);
+
+  // Summary KPIs
+  document.getElementById('prod-common-total').textContent = lastC ? f1(lastC.pileM3 + (lastC.placedToDate||0)) : '0';
+  document.getElementById('prod-common-placed').textContent = (lastC ? f1(lastC.placedToDate||0) : '0') + ' m³ placed';
+  document.getElementById('prod-waste-total').textContent = sum(we, 'dailyM3').toFixed(1);
+  document.getElementById('prod-waste-disposed').textContent = (lastW ? f1(lastW.disposedToDate||0) : '0') + ' m³ disposed';
+  const days = Math.max(ce.length, we.length);
+  document.getElementById('qty-days-tag').textContent = 'Days 1–' + days;
+
+  // Common table
+  const ctBody = ce.map(r => `<tr>
+    <td>${fmt(r.date)}</td><td>${r.tandems||0}</td><td>${r.pups||0}</td>
+    <td class="num">${f1(r.dailyM3)}</td><td class="num">${f1(r.placedM3)}</td>
+    <td class="num highlight">${f1(r.pileM3)}</td><td class="num">${f1(r.cutQty)}</td>
+  </tr>`).join('');
+  document.getElementById('common-tbody').innerHTML = ctBody || '<tr><td colspan="7" style="color:var(--muted)">No data yet</td></tr>';
+  const totDaily = sum(ce,'dailyM3'), totPlaced = sum(ce,'placedM3');
+  document.getElementById('common-tfoot').innerHTML = `<tr><td colspan="3">Total</td><td class="num">${f1(totDaily)}</td><td class="num">${f1(totPlaced)}</td><td class="num">${lastC?f1(lastC.pileM3):'—'}</td><td class="num">${lastC?f1(lastC.cutQty):'—'}</td></tr>`;
+
+  // Waste table
+  const wtBody = we.map(r => `<tr>
+    <td>${fmt(r.date)}</td><td>${r.tandems||0}</td><td>${r.pups||0}</td>
+    <td class="num">${f1(r.dailyM3)}</td><td>${r.trucksOut||0}</td><td>${r.pupsOut||0}</td>
+    <td class="num">${f1(r.dailyDisposed)}</td><td class="num highlight">${f1(r.pileM3)}</td>
+  </tr>`).join('');
+  document.getElementById('waste-tbody').innerHTML = wtBody || '<tr><td colspan="8" style="color:var(--muted)">No data yet</td></tr>';
+  const wTotIn = sum(we,'dailyM3'), wTotOut = sum(we,'dailyDisposed');
+  document.getElementById('waste-tfoot').innerHTML = `<tr><td colspan="3">Total In</td><td class="num">${f1(wTotIn)}</td><td colspan="2">Total Out</td><td class="num">${f1(wTotOut)}</td><td class="num">${lastW?f1(lastW.pileM3):'—'}</td></tr>`;
+
+  // Mini charts
+  const maxC = Math.max(...ce.map(r=>r.dailyM3||0), 1);
+  document.getElementById('common-chart').innerHTML = ce.map(r => `
+    <div class="bar-col">
+      <div class="bar-fill" style="background:var(--green);height:${(r.dailyM3||0)/maxC*76}px"></div>
+      <div class="bar-lbl">${fmt(r.date)}</div>
+    </div>`).join('') || '<span style="color:var(--muted);font-size:10px">No data</span>';
+
+  const maxW = Math.max(...we.map(r=>r.pileM3||0), 1);
+  document.getElementById('waste-chart').innerHTML = we.map(r => `
+    <div class="bar-col">
+      <div class="bar-fill" style="background:var(--steel);height:${(r.pileM3||0)/maxW*76}px"></div>
+      <div class="bar-lbl">${fmt(r.date)}</div>
+    </div>`).join('') || '<span style="color:var(--muted);font-size:10px">No data</span>';
+
+  // All quantities summary
+  const lastQ = last(d.quantities) || {};
+  const rows = [
+    { name:'Waste Excavation', unit:'m³', daily:lastW?.dailyM3, total:wTotIn, est:950, active:true },
+    { name:'Common Excavation', unit:'m³', daily:lastC?.dailyM3, total:totDaily, est:1000, active:true },
+    { name:'GBC Placement (300mm)', unit:'m³', daily:lastC?.placedM3, total:totPlaced, est:700, active:totPlaced>0 },
+    { name:'Saw Cutting', unit:'m', daily:lastQ.sawDaily, total:lastQ.sawToDate, est:1600, active:false },
+    { name:'Mill & Fill (50mm)', unit:'m²', daily:lastQ.millDaily, total:lastQ.millToDate, est:3200, active:false },
+    { name:'FDAR (Full Depth)', unit:'m²', daily:lastQ.fdarDaily, total:lastQ.fdarToDate, est:180, active:false },
+    { name:'Wire Basket MSE Wall', unit:'m', daily:lastQ.basketDaily, total:lastQ.basketToDate, est:138.75, active:false },
+    { name:'Perforated Drain Pipe', unit:'m', daily:lastQ.pipeDaily, total:lastQ.pipeToDate, est:270, active:false },
+    { name:'Guardrail Removed', unit:'m', daily:lastQ.grRemovedDaily, total:lastQ.grRemovedToDate, est:800, active:false },
+    { name:'Guardrail Reinstalled', unit:'m', daily:lastQ.grReinstallDaily, total:lastQ.grReinstallToDate, est:800, active:false },
+  ];
+  document.getElementById('all-qty-tbody').innerHTML = rows.map(r => {
+    const p = r.total && r.est ? (r.total/r.est*100).toFixed(1)+'%' : '—';
+    const badge = r.active ? '<span class="badge conf">Active</span>' : r.total ? '<span class="badge pend">Started</span>' : '<span class="badge est">Not started</span>';
+    return `<tr><td>${r.name}</td><td>${r.unit}</td><td class="num">${r.daily!=null?f1(r.daily):'—'}</td><td class="num">${r.total!=null?f1(r.total):'—'}</td><td class="num">${f0(r.est)}</td><td class="num">${p}</td><td>${badge}</td></tr>`;
+  }).join('');
+}
+
+// ── Stockpiles ────────────────────────────────────────────────────
+function renderStockpiles(d) {
+  const lastC = last(d.piles.commonExcav);
+  const lastW = last(d.piles.wasteExcav);
+  const lastG = last(d.trucking.gbc19mm);
+
+  const cPile = lastC ? lastC.pileM3 : 0;
+  const cPlaced = lastC ? lastC.placedToDate || 0 : 0;
+  const cTrucks = d.piles.commonExcav.reduce((s,r)=>s+(r.tandems||0)+(r.pups||0),0);
+
+  document.getElementById('sp-common-qty').textContent    = f1(cPile);
+  document.getElementById('sp-common-label').textContent  = f0(cPile) + ' m³';
+  document.getElementById('sp-common-bar').style.width    = Math.min(100,cPile/10) + '%';
+  document.getElementById('sp-common-sub').textContent    = f0(cPile/1000*100) + '% of est. total · ' + f1(cPlaced) + ' m³ placed';
+  document.getElementById('sp-common-trucks').textContent = cTrucks;
+  document.getElementById('sp-common-placed').textContent = f1(cPlaced) + ' m³';
+
+  const wPile = lastW ? lastW.pileM3 : 0;
+  const wDisp = lastW ? lastW.disposedToDate || 0 : 0;
+  const wTrucksOut = d.piles.wasteExcav.reduce((s,r)=>s+(r.trucksOut||0)+(r.pupsOut||0),0);
+  document.getElementById('sp-waste-qty').textContent    = f1(wPile);
+  document.getElementById('sp-waste-label').textContent  = f0(wPile) + ' m³';
+  document.getElementById('sp-waste-bar').style.width    = Math.min(100,wPile/9.5) + '%';
+  document.getElementById('sp-waste-sub').textContent    = f0(wPile/950*100) + '% of est. total excavated · ' + f1(wDisp) + ' m³ removed';
+  document.getElementById('sp-waste-trucks').textContent = wTrucksOut;
+  document.getElementById('sp-waste-disposed').textContent = f1(wDisp) + ' m³';
+
+  const gPile = lastG ? lastG.pileM3 : 0;
+  const gLoads = d.trucking.gbc19mm.reduce((s,r)=>s+(r.tandems||0)+(r.pups||0),0);
+  const gNeed = Math.max(0, 700 - gPile);
+  document.getElementById('sp-gbc-qty').textContent    = f1(gPile);
+  document.getElementById('sp-gbc-label').textContent  = f0(gPile) + ' m³';
+  document.getElementById('sp-gbc-bar').style.width    = Math.min(100,gPile/7) + '%';
+  document.getElementById('sp-gbc-sub').textContent    = f0(gPile/700*100) + '% of needed delivered · ' + f1(cPlaced) + ' m³ placed';
+  document.getElementById('sp-gbc-loads').textContent  = gLoads;
+  document.getElementById('sp-gbc-need').textContent   = f0(gNeed) + ' m³';
+
+  // Pile summary table
+  const pileRows = [
+    { mat:'Common Excavation', src:'On-site cut', est:1000, pile:cPile, loads:'—' },
+    { mat:'Waste / Rock', src:'On-site cut', est:950, pile:wPile, loads:'~111' },
+    { mat:'GBC 19mm (DES 2 CL20)', src:'Hauled in', est:700, pile:gPile, loads:'~82' },
+    { mat:'Drain Rock (40mm)', src:'Hauled in', est:35, pile:15.2, loads:'~5' },
+    { mat:'Class 1M Riprap (TEC)', src:'Hauled in', est:120, pile:0, loads:'~14' },
+    { mat:'Topsoil', src:'Hauled in', est:56, pile:0, loads:'~7' },
+  ];
+  document.getElementById('pile-summary-tbody').innerHTML = pileRows.map(r => `
+    <tr><td>${r.mat}</td><td>${r.src}</td><td class="num">${f0(r.est)}</td>
+    <td class="num highlight">${r.pile ? f1(r.pile) : '—'}</td>
+    <td class="num">${r.loads}</td>
+    <td><span class="badge ${r.pile>0?'conf':'est'}">${r.pile>0?'On site':'Not started'}</span></td></tr>
+  `).join('');
+}
+
+// ── Trucking log ──────────────────────────────────────────────────
+function renderTrucking(d) {
+  function renderTruckTable(rows, bodyId, footId) {
+    const body = document.getElementById(bodyId);
+    const foot = document.getElementById(footId);
+    if (!rows || !rows.length) {
+      body.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No data yet</td></tr>';
+      foot.innerHTML = '';
+      return;
+    }
+    body.innerHTML = rows.map(r => `<tr>
+      <td>${fmt(r.date)}</td><td>${r.tandems||0}</td><td>${r.pups||0}</td>
+      <td class="num">${f1(r.totalTonne)}</td><td class="num">${f1(r.totalM3)}</td>
+      <td class="num">${f1(r.pileTonne)}</td><td class="num highlight">${f1(r.pileM3)}</td>
+    </tr>`).join('');
+    const totT = sum(rows,'totalTonne'), totM = sum(rows,'totalM3');
+    const lastR = last(rows);
+    foot.innerHTML = `<tr><td>${rows.length} days</td><td>${sum(rows,'tandems')}</td><td>${sum(rows,'pups')}</td><td class="num">${f1(totT)}</td><td class="num">${f1(totM)}</td><td class="num">—</td><td class="num">${lastR?f1(lastR.pileM3):'—'}</td></tr>`;
+  }
+  renderTruckTable(d.trucking.gbc19mm,   'truck-gbc-tbody',  'truck-gbc-tfoot');
+  renderTruckTable(d.trucking.drainRock, 'truck-drain-tbody','truck-drain-tfoot');
+
+  // Sync haul-out inputs with live data
+  const lastW = last(d.piles.wasteExcav);
+  if (lastW && lastW.disposedToDate) {
+    document.getElementById('hDone').value = lastW.disposedToDate.toFixed(1);
+  }
+  const lastG = last(d.trucking.gbc19mm);
+  if (lastG && lastG.pileM3) {
+    document.getElementById('matOnSite').value = lastG.pileM3.toFixed(1);
+  }
+  calcHaul(); calcDelivery();
+}
+
+// ── Calculators ───────────────────────────────────────────────────
+function calcHaul() {
+  const vol = +document.getElementById('hVol').value || 950;
+  const done = +document.getElementById('hDone').value || 0;
+  const tanM3 = +document.getElementById('hTanM3').value || 8.57;
+  const pupM3 = +document.getElementById('hPupM3').value || 6.6;
+  const trucks = +document.getElementById('hTrucks').value || 5;
+  const pups   = +document.getElementById('hPups').value || 2;
+
+  const remaining = Math.max(0, vol - done);
+  const perDay    = trucks * tanM3 + pups * pupM3;
+  const loads     = Math.ceil(remaining / ((tanM3 + pupM3) / 2));
+  const days      = perDay > 0 ? Math.ceil(remaining / perDay) : '∞';
+
+  document.getElementById('h-remain').textContent = f1(remaining) + ' m³';
+  document.getElementById('h-loads').textContent  = loads;
+  document.getElementById('h-perday').textContent = f1(perDay) + ' m³';
+  document.getElementById('h-days').textContent   = days + ' days';
+
+  let html = '';
+  for (let i = 0; i < Math.min(trucks, 15); i++) html += '<span class="truck-icon">🚛</span>';
+  for (let i = 0; i < Math.min(pups, 10); i++) html += '<span class="truck-icon pup">🚚</span>';
+  document.getElementById('truck-visual').innerHTML = html;
+}
+
+function calcDelivery() {
+  const sel = document.getElementById('matSel').value;
+  const total = sel === 'custom' ? (+document.getElementById('matVol').value||0) : +sel;
+  const onSite = +document.getElementById('matOnSite').value || 0;
+  const perDay = +document.getElementById('matLoads').value || 5;
+  const remain = Math.max(0, total - onSite);
+  const loads  = Math.ceil(remain / 7.6);
+  const tonnes = Math.ceil(remain * 1.55);
+  const days   = perDay > 0 ? Math.ceil(loads / perDay) : '∞';
+
+  document.getElementById('d-remain').textContent = f1(remain) + ' m³';
+  document.getElementById('d-loads').textContent  = loads;
+  document.getElementById('d-tonnes').textContent = tonnes + ' t (est.)';
+  document.getElementById('d-days').textContent   = days + ' days';
+}
+
+function matSelChange() {
+  const sel = document.getElementById('matSel').value;
+  if (sel !== 'custom') {
+    document.getElementById('matVol').value = sel;
+    const defaults = {'700':93.2,'120':0,'35':15.2,'56':0};
+    document.getElementById('matOnSite').value = defaults[sel] || 0;
+    calcDelivery();
+  }
+}
+
+function calcMSE() {
+  const bLen  = +document.getElementById('bLen').value || 2.946;
+  const waste = +document.getElementById('bWaste').value || 10;
+  const wf    = 1 + waste / 100;
+  const walls = [
+    { length:29.10, height:1.4 }, { length:21.60, height:1.0 },
+    { length:20.82, height:1.4 }, { length:34.21, height:1.0 },
+    { length:33.02, height:1.4 },
+  ];
+  let baskets=0, grid=0, mesh=0, fill=0, drain=0;
+  walls.forEach(w => {
+    const lifts = w.height === 1.4 ? 3 : 2;
+    baskets += Math.ceil(w.length / bLen) * lifts;
+    grid    += w.length * lifts * (2.4 + 0.23 + 0.5);
+    mesh    += w.length * w.height;
+    fill    += w.length * w.height * 2.4;
+    drain   += w.length * 0.09;
+  });
+  const totalLen = walls.reduce((s,w)=>s+w.length,0);
+  document.getElementById('mse-baskets').textContent = '~' + Math.ceil(baskets * wf);
+  document.getElementById('mse-grid').textContent    = '~' + Math.ceil(grid * wf);
+  document.getElementById('mse-mesh').textContent    = '~' + Math.ceil(mesh * wf);
+  document.getElementById('mse-fill').textContent    = '~' + Math.ceil(fill * wf);
+  document.getElementById('mse-drain').textContent   = '~' + (drain * wf).toFixed(1);
+  document.getElementById('mse-pipe').textContent    = '~' + Math.ceil(totalLen);
+  // Also update materials page totals
+  document.getElementById('mat-baskets').textContent = '~' + Math.ceil(baskets * wf);
+  document.getElementById('mat-grid').textContent    = '~' + Math.ceil(grid * wf).toLocaleString();
+  document.getElementById('mat-mesh').textContent    = '~' + Math.ceil(mesh * wf);
+}
+</script>
+</body>
+</html>
